@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Bài Học</title>
+    <style>
+        :root {
+            --bg-color: #f0f7fb;
+            --primary: #8cbcdc;
+            --secondary: #b6dcf4;
+            --text-dark: #2c3e50;
+            --white: #ffffff;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 30px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-btn-main {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--white);
+            background-color: var(--primary);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(140, 188, 220, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn-main:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(140, 188, 220, 0.6);
+        }
+
+        /* --- Khu vực quản lý bài học --- */
+        .admin-container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--white);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(140, 188, 220, 0.15);
+        }
+
+        .admin-title {
+            color: var(--primary);
+            border-bottom: 2px dashed var(--secondary);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .admin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .admin-item-info strong {
+            color: var(--primary);
+            margin-right: 10px;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--white);
+            transition: 0.2s;
+        }
+
+        .btn-edit { background-color: var(--warning); }
+        .btn-edit:hover { background-color: #d68910; }
+        
+        .btn-delete { background-color: var(--danger); }
+        .btn-delete:hover { background-color: #c0392b; }
+
+        /* --- Popup Modal --- */
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 10;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background-color: var(--white);
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-content h2 { margin-top: 0; color: var(--primary); text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--text-dark); }
+        .form-control {
+            width: 100%; padding: 10px; border: 2px solid var(--secondary);
+            border-radius: 8px; box-sizing: border-box; font-size: 1rem; outline: none; transition: 0.3s;
+        }
+        .form-control:focus { border-color: var(--primary); }
+        
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; }
+        .btn-cancel { background-color: #e0e0e0; color: #333; }
+        .btn-cancel:hover { background-color: #cccccc; }
+        .btn-submit { background-color: var(--primary); color: var(--white); }
+        .btn-submit:hover { background-color: #72a9cf; }
+    </style>
+</head>
+<body>
+
+    <div class="header-section">
+        <button class="upload-btn-main" onclick="openModal()">+ Thêm Bài Học Mới</button>
+    </div>
+
+    <!-- Danh sách bài học để quản lý -->
+    <div class="admin-container">
+        <h2 class="admin-title">Quản Lý Bài Đã Đăng</h2>
+        <div id="adminList">
+            <p style="text-align:center; color:#999;">Đang tải dữ liệu...</p>
+        </div>
+    </div>
+
+    <!-- Popup Modal (Dùng chung cho cả Thêm và Sửa) -->
+    <div id="uploadModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Đẩy Bài Học Lên System</h2>
+            
+            <div class="form-group">
+                <label>Chọn môn học</label>
+                <select id="monHoc" class="form-control">
+                    <option value="toan">Toán Học</option>
+                    <option value="li">Vật Lí</option>
+                    <option value="hoa">Hóa Học</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Tên bài học</label>
+                <input type="text" id="tenBaiHoc" class="form-control" placeholder="VD: Dao động điều hòa...">
+            </div>
+
+            <div class="form-group">
+                <label>Link Video</label>
+                <input type="url" id="linkVideo" class="form-control" placeholder="Nhập URL video...">
+            </div>
+
+            <div class="form-group">
+                <label>Link Tài Liệu</label>
+                <input type="url" id="linkTaiLieu" class="form-control" placeholder="Nhập URL Drive/PDF...">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal()">Hủy</button>
+                <button id="btnSubmit" class="btn btn-submit" onclick="submitData()">Lưu Dữ Liệu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0gCLh4UtLX0ekiUquH6vRg2KLFO_Gl8Q",
+            authDomain: "updatetailieu-30b34.firebaseapp.com",
+            projectId: "updatetailieu-30b34",
+            storageBucket: "updatetailieu-30b34.firebasestorage.app",
+            messagingSenderId: "250464545066",
+            appId: "1:250464545066:web:6c9959117d39d37a8a9653"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Biến toàn cục để check xem đang Thêm hay Sửa
+        let currentEditId = null;
+        // Lưu trữ data tạm để load vô form sửa cho dễ
+        let lessonsData = {}; 
+
+        const modal = document.getElementById("uploadModal");
+
+        // Hàm mở modal (Mặc định là Thêm mới)
+        window.openModal = function() {
+            currentEditId = null;
+            document.getElementById("modalTitle").innerText = "Đẩy Bài Học Mới Lên System";
+            document.getElementById("btnSubmit").innerText = "Đẩy Lên Firebase";
+            
+            // Reset form
+            document.getElementById("monHoc").value = "toan";
+            document.getElementById("tenBaiHoc").value = "";
+            document.getElementById("linkVideo").value = "";
+            document.getElementById("linkTaiLieu").value = "";
+            
+            modal.style.display = "block";
+        }
+
+        window.closeModal = function() {
+            modal.style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) window.closeModal();
+        }
+
+        // LOAD DANH SÁCH RA MÀN HÌNH QUẢN LÝ
+        window.loadAdminList = async function() {
+            try {
+                const q = query(collection(db, "baihoc"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                let html = "";
+                lessonsData = {}; // reset lại cục data tạm
+
+                querySnapshot.forEach((docSnap) => {
+                    const id = docSnap.id;
+                    const data = docSnap.data();
+                    lessonsData[id] = data; // Lưu tạm vào biến để lát ấn Sửa lấy ra cho lẹ
+                    
+                    // Map tên môn học cho đẹp
+                    let tenMon = data.monHoc === 'toan' ? 'Toán' : (data.monHoc === 'li' ? 'Lí' : 'Hóa');
+
+                    html += `
+                        <div class="admin-item">
+                            <div class="admin-item-info">
+                                <strong>[${tenMon}]</strong> ${data.tenBai}
+                            </div>
+                            <div class="admin-actions">
+                                <button class="btn-action btn-edit" onclick="triggerEdit('${id}')">✏️ Sửa</button>
+                                <button class="btn-action btn-delete" onclick="triggerDelete('${id}')">🗑️ Xóa</button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if(html === "") html = "<p style='text-align:center;'>Chưa có bài học nào được up!</p>";
+                document.getElementById("adminList").innerHTML = html;
+
+            } catch (error) {
+                console.error("Lỗi load data:", error);
+                document.getElementById("adminList").innerHTML = "<p style='color:red;'>Lỗi không lấy được dữ liệu!</p>";
+            }
+        }
+
+        // HÀM MỞ MODAL ĐỂ SỬA
+        window.triggerEdit = function(id) {
+            const data = lessonsData[id];
+            currentEditId = id; // Gắn cờ là đang sửa bài này
+            
+            document.getElementById("modalTitle").innerText = "Chỉnh Sửa Bài Học";
+            document.getElementById("btnSubmit").innerText = "Lưu Thay Đổi";
+            
+            // Đổ data cũ vào form
+            document.getElementById("monHoc").value = data.monHoc;
+            document.getElementById("tenBaiHoc").value = data.tenBai;
+            document.getElementById("linkVideo").value = data.linkVid || "";
+            document.getElementById("linkTaiLieu").value = data.linkDoc || "";
+
+            modal.style.display = "block";
+        }
+
+        // HÀM XÓA
+        window.triggerDelete = async function(id) {
+            if(confirm("Ông có chắc chắn muốn xóa bài này không? Xóa là bên trang chủ bay màu luôn đó!")) {
+                try {
+                    await deleteDoc(doc(db, "baihoc", id));
+                    alert("Đã xóa thành công!");
+                    loadAdminList(); // Tải lại danh sách
+                } catch (error) {
+                    alert("Lỗi khi xóa: " + error.message);
+                }
+            }
+        }
+
+        // HÀM SUBMIT (Gộp chung cả Thêm mới và Sửa)
+        window.submitData = async function() {
+            const monHoc = document.getElementById("monHoc").value;
+            const tenBai = document.getElementById("tenBaiHoc").value;
+            const linkVid = document.getElementById("linkVideo").value;
+            const linkDoc = document.getElementById("linkTaiLieu").value;
+
+            if(!tenBai) {
+                alert("Ông quên nhập tên bài học kìa!");
+                return;
+            }
+
+            const btnSubmit = document.getElementById("btnSubmit");
+            btnSubmit.innerText = "Đang xử lý...";
+            btnSubmit.disabled = true;
+
+            try {
+                if (currentEditId) {
+                    // TRƯỜNG HỢP SỬA
+                    await updateDoc(doc(db, "baihoc", currentEditId), {
+                        monHoc: monHoc,
+                        tenBai: tenBai,
+                        linkVid: linkVid,
+                        linkDoc: linkDoc
+                    });
+                    alert("Đã cập nhật bài học thành công!");
+                } else {
+                    // TRƯỜNG HỢP THÊM MỚI
+                    await addDoc(collection(db, "baihoc"), {
+                        monHoc: monHoc,
+                        tenBai: tenBai,
+                        linkVid: linkVid,
+                        linkDoc: linkDoc,
+                        timestamp: Date.now()
+                    });
+                    alert("Đã đẩy lên hệ thống thành công!");
+                }
+                
+                window.closeModal();
+                loadAdminList(); // Tải lại danh sách ngay lập tức
+            } catch (error) {
+                console.error("Lỗi:", error);
+                alert("Có lỗi: " + error.message);
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = currentEditId ? "Lưu Thay Đổi" : "Đẩy Lên Firebase";
+            }
+        }
+
+        // Gọi load list ngay khi vào trang upbaihoc
+        loadAdminList();
+    </script>
+</body>
+</html>

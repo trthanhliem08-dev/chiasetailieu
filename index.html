@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho Học Liệu Khối A</title>
+    <style>
+        :root {
+            --bg-color: #f0f7fb; 
+            --primary: #8cbcdc; 
+            --secondary: #b6dcf4; 
+            --text-dark: #2c3e50;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .subject-column {
+            background-color: var(--white);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(140, 188, 220, 0.15);
+            border-top: 5px solid var(--primary);
+        }
+
+        .subject-title {
+            text-align: center;
+            color: var(--primary);
+            border-bottom: 2px dashed var(--secondary);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .lesson-card {
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: transform 0.2s;
+            border-left: 4px solid var(--primary);
+        }
+
+        .lesson-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .lesson-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin: 0 0 10px 0;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            background-color: var(--secondary);
+            transition: 0.3s;
+            text-align: center;
+            flex: 1;
+        }
+
+        .btn:hover {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Chia sẻ tài liệu</h1>
+        <p>Hệ thống lưu trữ bài giảng & tài liệu ôn thi</p>
+    </div>
+
+    <div class="container">
+        <div class="subject-column" id="col-toan">
+            <h2 class="subject-title">Toán Học</h2>
+            <div id="list-toan">
+                <p style="text-align:center; color:#999; font-size:0.9em;">Đang tải dữ liệu...</p>
+            </div>
+        </div>
+
+        <div class="subject-column" id="col-li">
+            <h2 class="subject-title">Vật Lí</h2>
+            <div id="list-li">
+                <p style="text-align:center; color:#999; font-size:0.9em;">Đang tải dữ liệu...</p>
+            </div>
+        </div>
+
+        <div class="subject-column" id="col-hoa">
+            <h2 class="subject-title">Hóa Học</h2>
+            <div id="list-hoa">
+                <p style="text-align:center; color:#999; font-size:0.9em;">Đang tải dữ liệu...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT KÉO DỮ LIỆU TỪ FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0gCLh4UtLX0ekiUquH6vRg2KLFO_Gl8Q",
+            authDomain: "updatetailieu-30b34.firebaseapp.com",
+            projectId: "updatetailieu-30b34",
+            storageBucket: "updatetailieu-30b34.firebasestorage.app",
+            messagingSenderId: "250464545066",
+            appId: "1:250464545066:web:6c9959117d39d37a8a9653",
+            measurementId: "G-MS1QKMVSJQ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        async function fetchLessons() {
+            try {
+                // Lấy data và xếp bài mới nhất lên trên
+                const q = query(collection(db, "baihoc"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                
+                // Xóa dòng chữ "Đang tải dữ liệu..."
+                document.getElementById("list-toan").innerHTML = "";
+                document.getElementById("list-li").innerHTML = "";
+                document.getElementById("list-hoa").innerHTML = "";
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    
+                    // Tạo HTML cho từng bài học
+                    const cardHTML = `
+                        <div class="lesson-card">
+                            <p class="lesson-title">${data.tenBai}</p>
+                            <div class="btn-group">
+                                <a href="${data.linkVid || '#'}" class="btn" target="_blank">🎥 Video</a>
+                                <a href="${data.linkDoc || '#'}" class="btn" target="_blank">📄 Tài liệu</a>
+                            </div>
+                        </div>
+                    `;
+
+                    // Phân loại nhét vô đúng cột
+                    if (data.monHoc === "toan") {
+                        document.getElementById("list-toan").innerHTML += cardHTML;
+                    } else if (data.monHoc === "li") {
+                        document.getElementById("list-li").innerHTML += cardHTML;
+                    } else if (data.monHoc === "hoa") {
+                        document.getElementById("list-hoa").innerHTML += cardHTML;
+                    }
+                });
+
+            } catch (error) {
+                console.error("Lỗi load data: ", error);
+                alert("Lỗi không lấy được dữ liệu. Kiểm tra lại Rule Firestore nha!");
+            }
+        }
+
+        // Gọi hàm fetch data ngay khi web mở lên
+        fetchLessons();
+    </script>
+</body>
+</html>
